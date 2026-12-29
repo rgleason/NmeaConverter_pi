@@ -31,7 +31,7 @@
 #include <algorithm>    // std::max
 #include <cmath>
 #include "NmeaConverter_pi.h"
-#include "title_row.h"
+#include "touch_columns.h"
 #include "icons.h"
 
 extern "C" DECL_EXP opencpn_plugin* create_pi(void *ppimgr)
@@ -110,16 +110,27 @@ wxString NmeaConverter_pi::GetShortDescription()
 
 wxString NmeaConverter_pi::GetLongDescription()
 {
-      return _T("Plugin for manipulating nmea sentences.\n\
+      return "Plugin for manipulating nmea sentences.\n\
 Cherry picking from existing sentences, calculate new data with\n\
 spreadsheet like formulas or just plain send  new sentences.\n\
-Not easy, although it is easy to make errors and crash OpenCPN");
+Not easy, although it is easy to make errors and crash OpenCPN";
 
 }
 
 wxBitmap *NmeaConverter_pi::GetPlugInBitmap()
 {
       return _img_nmeaconverter_pi;
+}
+
+// A size for the scale of the screen
+static wxSize ScreenSize( const wxWindow* window, const wxSize &size )
+{
+#ifdef __OCPN__ANDROID__
+    wxUnusedVar( window );
+    return size;    // its wxWidgets has no FromDIP(); android_dialog sizes the controls
+#else
+    return window->FromDIP( size );
+#endif
 }
 
 // The sentence without "*hh" at the end, if it has one
@@ -161,9 +172,9 @@ void NmeaConverter_pi::SendNMEASentence(wxString sentence)
     if ( sentence.IsEmpty() )
         return;
     wxString Checksum = ComputeChecksum(sentence);
-    sentence = sentence.Append(wxT("*"));
+    sentence = sentence.Append("*");
     sentence = sentence.Append(Checksum);
-    sentence = sentence.Append(wxT("\r\n"));
+    sentence = sentence.Append("\r\n");
     PushNMEABuffer(sentence);
 }
 
@@ -209,11 +220,11 @@ wxString NmeaConverter_pi::ComputeChecksum( wxString sentence )
 {
     unsigned char calculated_checksum = 0;
     if ( sentence.IsEmpty() )
-        return wxT("00");
+        return "00";
     for(wxString::const_iterator i = sentence.begin()+1; i != sentence.end() && *i != '*'; ++i)
         calculated_checksum ^= static_cast<unsigned char> (*i);
 
-   return( wxString::Format(_("%02X"), calculated_checksum) );
+   return( wxString::Format("%02X", calculated_checksum) );
 }
 
 
@@ -229,18 +240,8 @@ void NmeaConverter_pi::ShowPreferencesDialog( wxWindow* parent )
     {
         SaveConfig();
     }
-    //DialogWindows are deleted after closing?? So we do it here and set pointers to NULL
-    try
-    {
-        prefDlg->Destroy();
-        prefDlg = NULL;
- //       p_nmeaSendObjectDlg->Destroy();
-    }
-    catch(...)
-    { wxPuts(_("Dlg already deleted:_)"));}
-
+    prefDlg->Destroy();
     prefDlg = NULL;
-//    p_nmeaSendObjectDlg=NULL;
 }
 
 bool NmeaConverter_pi::SaveConfig( void )
@@ -250,19 +251,19 @@ bool NmeaConverter_pi::SaveConfig( void )
     int i = 1;
     if( pConf )
     {
-        pConf->SetPath( _T("/PlugIns/NmeaConverter") );
-        pConf->Write( _T("DoUseCheckSums"), b_CheckChecksum );
-        pConf->Write( _T("ObjectCount" ), count );
+        pConf->SetPath( "/PlugIns/NmeaConverter" );
+        pConf->Write( "DoUseCheckSums", b_CheckChecksum );
+        pConf->Write( "ObjectCount", count );
         for( objit = ObjectMap.begin(); objit != ObjectMap.end(); ++objit )
         {
             nmeaSendObj* CurrObj = objit->second;
-            pConf->SetPath( wxString::Format( _T("/PlugIns/NmeaConverter/Object%d"), i  ) );
-            pConf->Write( _T("FormatString"),CurrObj->GetFormatStr() );
-            pConf->Write( _T("SendMode"),int(CurrObj->GetSendMode() ) );
-            pConf->Write( _T("RepeatTime"),int(CurrObj->GetRepeatTime() ) );
-            pConf->Write( _T("CalcDegrees"),bool(CurrObj->UseDegrees ) );
-            pConf->Write( _T("Title"),CurrObj->Title );
-            pConf->Write( _T("Enabled"),CurrObj->IsEnabled() );
+            pConf->SetPath( wxString::Format( "/PlugIns/NmeaConverter/Object%d", i  ) );
+            pConf->Write( "FormatString",CurrObj->GetFormatStr() );
+            pConf->Write( "SendMode",int(CurrObj->GetSendMode() ) );
+            pConf->Write( "RepeatTime",int(CurrObj->GetRepeatTime() ) );
+            pConf->Write( "CalcDegrees",bool(CurrObj->UseDegrees ) );
+            pConf->Write( "Title",CurrObj->Title );
+            pConf->Write( "Enabled",CurrObj->IsEnabled() );
             i++;
         }
         return true;
@@ -275,26 +276,26 @@ bool NmeaConverter_pi::LoadConfig( void )
     wxFileConfig *pConf = (wxFileConfig *) m_pconfig;
 
     if( pConf ) {
-        pConf->SetPath( _T("/PlugIns/NmeaConverter") );
-        pConf->Read( _T("DoUseCheckSums"), &b_CheckChecksum, true );
+        pConf->SetPath( "/PlugIns/NmeaConverter" );
+        pConf->Read( "DoUseCheckSums", &b_CheckChecksum, true );
         int o_cnt;
-        pConf->Read( _T("ObjectCount"), &o_cnt, -1 );
+        pConf->Read( "ObjectCount", &o_cnt, -1 );
         ClearAllObjectsInMap();
         for( int i = 1; i <= o_cnt; i++ )
         {
-            pConf->SetPath( wxString::Format( _T("/PlugIns/NmeaConverter/Object%d"), i  ) );
+            pConf->SetPath( wxString::Format( "/PlugIns/NmeaConverter/Object%d", i  ) );
             wxString FormatS;
-            pConf->Read( _T("FormatString"), &FormatS, wxEmptyString );
+            pConf->Read( "FormatString", &FormatS, wxEmptyString );
             int SendModeInt;
-            pConf->Read( _T("SendMode"), &SendModeInt, int(ALLVAL) );
+            pConf->Read( "SendMode", &SendModeInt, int(ALLVAL) );
             int RepTime;
-            pConf->Read( _T("RepeatTime"), &RepTime, 1 );
+            pConf->Read( "RepeatTime", &RepTime, 1 );
             bool UseDeg;
-            pConf->Read( _T("CalcDegrees"), &UseDeg, false );
+            pConf->Read( "CalcDegrees", &UseDeg, false );
             bool Enable;
-            pConf->Read( _T("Enabled"), &Enable, true );
+            pConf->Read( "Enabled", &Enable, true );
             nmeaSendObj* object = new nmeaSendObj( this, FormatS );
-            pConf->Read( _T("Title"), &object->Title, wxEmptyString );
+            pConf->Read( "Title", &object->Title, wxEmptyString );
             object->SetEnabled( Enable );
             AddObjectToMap( object, SentenceSendMode(SendModeInt), RepTime, UseDeg );
 
@@ -319,9 +320,9 @@ nmeaSendObj::nmeaSendObj(NmeaConverter_pi* pi, wxString FormatStr)
     RepeatTime = 1;
     p_timer = NULL;
     ValidFormatStr = false;
-    VarAlphaDigit = wxT("$ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?");
-    VarAlpha = wxT("$ABCDEFGHIJKLMNOPQRSTUVWXYZ?");
-    VarDigit = wxT("0123456789");
+    VarAlphaDigit = "$ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?";
+    VarAlpha = "$ABCDEFGHIJKLMNOPQRSTUVWXYZ?";
+    VarDigit = "0123456789";
     //parse Formatstring into arrays
     SetFormatString( FormatStr );
 }
@@ -338,7 +339,7 @@ nmeaSendObj::~nmeaSendObj()
 void nmeaSendObj::SetFormatString(wxString FormatStr)
 {
     if( FormatStr == wxEmptyString )
-        FormatStr = wxT("$DummyFormat");
+        FormatStr = "$DummyFormat";
     FormatString=FormatStr;
     //find needed Variables
     NeededVariables = FindStartWithDollarSubSets( FormatStr, VarAlphaDigit);
@@ -367,12 +368,12 @@ wxArrayString nmeaSendObj::FindStartWithDollarSubSets(wxString FormatStr, wxStri
     wxArrayString ReturnArray;
 
     {
-        while ( (FormatStr.find( wxT("$"), startpos ) != (size_t)wxNOT_FOUND) &&( startpos < FormatStr.Length() ))
+        while ( (FormatStr.find( "$", startpos ) != (size_t)wxNOT_FOUND) &&( startpos < FormatStr.Length() ))
         {
-            startpos = FormatStr.find( wxT("$"), startpos );
+            startpos = FormatStr.find( "$", startpos );
             size_t i = startpos;
 
-            while ( ( AllowdCharStr.find(FormatStr.Mid(i,1)) != (size_t)wxNOT_FOUND ) &
+            while ( ( AllowdCharStr.find(FormatStr.Mid(i,1)) != (size_t)wxNOT_FOUND ) &&
                     ( i < FormatStr.Length() ) )
             {
                 i++;
@@ -470,8 +471,8 @@ static wxString FormatNumber( double value, size_t decimals, size_t minDigits )
     size_t digits = result.BeforeFirst( '.' ).Length();
     if ( digits < minDigits )
         result.Pad( minDigits - digits, '0', false );
-    if ( value < 0 && result.find_first_of( wxT("123456789") ) != wxString::npos )
-        result.Prepend( wxT("-") );
+    if ( value < 0 && result.find_first_of( "123456789" ) != wxString::npos )
+        result.Prepend( "-" );
     return result;
 }
 
@@ -498,20 +499,20 @@ void nmeaSendObj::ComputeOutputSentence()
         //put nmea sentence in array. each field in separate cell
         wxArrayString nmeatokenarray; //array with tokenized nmea sentence
         wxString s = ReceivedSentencesMap[SenteceKey];
-        wxStringTokenizer tkznmea(s, wxT(","), wxTOKEN_RET_EMPTY_ALL);
+        wxStringTokenizer tkznmea(s, ",", wxTOKEN_RET_EMPTY_ALL);
         while ( tkznmea.HasMoreTokens() )
             nmeatokenarray.Add( tkznmea.GetNextToken() );
         //replace variable name by value
         if ((long)nmeatokenarray.GetCount() > FieldNo )
             sendFormat.Replace( Varkey , nmeatokenarray[FieldNo] );
         else
-            sendFormat.Replace( Varkey , wxT("noData") );
+            sendFormat.Replace( Varkey , "noData" );
     }
     //by now the variables in our formatstr are replaced by values.
 
     //split formatstring in fields, so we can calculate each field apart
     wxArrayString formattokenarray;
-    wxStringTokenizer tkzformat(sendFormat, wxT(","), wxTOKEN_RET_EMPTY_ALL);
+    wxStringTokenizer tkzformat(sendFormat, ",", wxTOKEN_RET_EMPTY_ALL);
     while ( tkzformat.HasMoreTokens() ) {
         wxString tkk = tkzformat.GetNextToken();
         formattokenarray.Add(tkk);
@@ -565,7 +566,7 @@ void nmeaSendObj::ComputeOutputSentence()
     sendFormat = formattokenarray[0];
     for (int j=1 ; j < (int)formattokenarray.GetCount(); j++)
     {
-        sendFormat.Append(_(","));
+        sendFormat.Append(",");
         sendFormat.Append( formattokenarray[j] );
     }
 
@@ -576,7 +577,7 @@ void nmeaSendObj::ComputeOutputSentence()
         // Remember it, to recognize it when OpenCPN sends it back (see SetNMEASentence)
         wxString sent = sendFormat;
         sent.Trim();
-        if ( sent.StartsWith( wxT("$") ) )
+        if ( sent.StartsWith( "$" ) )
         {
             SentSentences.Add( StripChecksum( sent ) );
             if ( SentSentences.GetCount() > 20 )
@@ -678,10 +679,10 @@ void localTimer::start(int seconds)
 
 //*******************************************************************************************
 
-IMPLEMENT_DYNAMIC_CLASS( PreferenceDlg, wxDialog )
+wxIMPLEMENT_DYNAMIC_CLASS( PreferenceDlg, wxDialog );
 
 
-BEGIN_EVENT_TABLE( PreferenceDlg, wxDialog )
+wxBEGIN_EVENT_TABLE( PreferenceDlg, wxDialog )
 
     EVT_CHECKBOX( ID_CHECKBOX, PreferenceDlg::OnCheckboxClick )
     EVT_BUTTON( ID_BUTTON_NEW, PreferenceDlg::OnButtonNewClick )
@@ -694,7 +695,7 @@ BEGIN_EVENT_TABLE( PreferenceDlg, wxDialog )
     EVT_LIST_ITEM_UNCHECKED( ID_LISTCTRL, PreferenceDlg::OnListViewChecked )
 #endif
 
-END_EVENT_TABLE()
+wxEND_EVENT_TABLE()
 
 
 PreferenceDlg::PreferenceDlg()
@@ -713,7 +714,6 @@ PreferenceDlg::PreferenceDlg( NmeaConverter_pi* plugin, wxWindow* parent, wxWind
 bool PreferenceDlg::Create( wxWindow* parent, wxWindowID id, const wxString& caption, const wxPoint& pos, const wxSize& size, long style )
 {
 
-    SetExtraStyle(wxWS_EX_VALIDATE_RECURSIVELY|wxWS_EX_BLOCK_EVENTS);
     wxDialog::Create( parent, id, caption, pos, size, style );
 
     CreateControls();
@@ -722,10 +722,16 @@ bool PreferenceDlg::Create( wxWindow* parent, wxWindowID id, const wxString& cap
         GetSizer()->SetSizeHints(this);
     }
 #ifdef OWN_TITLE_ROW
-    itemListView->SetMinSize(wxSize(30 * GetCharWidth(), 5 * GetCharHeight()));
-    AddDialogTitleRow(this, wxSize(90 * GetCharWidth(), 25 * GetCharHeight()));
+    // Room for some formulas at first; the user can make it smaller
+    const int line = android_dialog::LineHeight();
+    wxWindow* list = itemGrid->GetParent();
+    list->SetMinSize(wxSize(32 * line, 12 * line));
+    android_dialog::SetUpDialog(this);
+    list->SetMinSize(wxSize(8 * line, 5 * line));
 #endif
-    //Centre();
+#ifndef OWN_TITLE_ROW
+    itemListView->SetFocus();   // wxWidgets 3.4.0 asserts when a check box with the focus is deleted
+#endif
     parentwindow = parent;
     return true;
 }
@@ -753,22 +759,49 @@ void PreferenceDlg::CreateControls()
 
     itemBoxSizer2->Add(itemCheckBoxUseChecksum, 0, wxALIGN_CENTER_HORIZONTAL|wxALL, 5);
 
-    itemListView = new wxListView( itemDialog1, ID_LISTCTRL, wxDefaultPosition, wxSize(560, 150), wxLC_REPORT|wxLC_SINGLE_SEL );
-    itemBoxSizer2->Add(itemListView, 1, wxGROW|wxALL, 5);
+#ifdef OWN_TITLE_ROW
+    // The labels of the rows are the numbers of the formulas
+    selectedRow = -1;
+    const double scale = android_dialog::ScreenScale();
+    android_dialog::ScrolledGrid* list = new android_dialog::ScrolledGrid( itemDialog1 );
+    itemGrid = new wxGrid( list, wxID_ANY );
+    itemGrid->CreateGrid( 0, 2, wxGrid::wxGridSelectRows );
+    itemGrid->EnableEditing( false );
+    itemGrid->EnableDragRowSize( false );
+    itemGrid->SetMargins( 0, 0 );
+    itemGrid->SetColLabelValue( 0, _("Title") );
+    itemGrid->SetColLabelValue( 1, _("Formula") );
+    itemGrid->SetColLabelSize( wxRound( 30 * scale ) );
+    itemGrid->SetRowLabelSize( wxRound( 40 * scale ) );
+    itemGrid->SetColSize( 0, wxRound( 150 * scale ) );
+    itemGrid->SetColSize( 1, wxRound( 330 * scale ) );
+    list->SetGrid( itemGrid );
+    const android_dialog::Colours colours = android_dialog::OpenCPNColours();
+    itemGrid->SetDefaultCellBackgroundColour( colours.field );
+    itemGrid->SetDefaultCellTextColour( colours.text );
+    itemGrid->SetLabelBackgroundColour( colours.bar );
+    itemGrid->SetLabelTextColour( colours.text );
+    EnableTouchColResize( itemGrid, wxRound( 16 * scale ) );
+    itemGrid->Bind( wxEVT_GRID_CELL_LEFT_CLICK, &PreferenceDlg::OnGridClick, this );
+    itemGrid->Bind( wxEVT_GRID_LABEL_LEFT_CLICK, &PreferenceDlg::OnGridClick, this );
+    itemBoxSizer2->Add(list, 1, wxEXPAND|wxALL, 5);
+#else
+    itemListView = new wxListView( itemDialog1, ID_LISTCTRL, wxDefaultPosition, FromDIP(wxSize(560, 150)), wxLC_REPORT|wxLC_SINGLE_SEL );
+    itemBoxSizer2->Add(itemListView, 1, wxEXPAND|wxALL, 5);
 #ifdef LIST_HAS_CHECKBOXES
     // The check box of a formula enables it. Where the list can't show check boxes,
     // the edit dialog still can.
     itemListView->EnableCheckBoxes();
-    itemListView->InsertColumn(0, _("On"), wxLIST_FORMAT_LEFT, 60);
+    itemListView->InsertColumn(0, _("On"), wxLIST_FORMAT_LEFT, FromDIP(60));
 #else
-    itemListView->InsertColumn(0, wxEmptyString, wxLIST_FORMAT_LEFT, 60);
+    itemListView->InsertColumn(0, wxEmptyString, wxLIST_FORMAT_LEFT, FromDIP(60));
 #endif
-    itemListView->InsertColumn(1, _("Title"), wxLIST_FORMAT_LEFT, 150);
-    itemListView->InsertColumn(2, _("Formula"), wxLIST_FORMAT_LEFT, 330);
+    itemListView->InsertColumn(1, _("Title"), wxLIST_FORMAT_LEFT, FromDIP(150));
+    itemListView->InsertColumn(2, _("Formula"), wxLIST_FORMAT_LEFT, FromDIP(330));
+#endif
 
     wxPanel* itemPanel5 = new wxPanel( itemDialog1, ID_PANEL, wxDefaultPosition, wxDefaultSize, wxSUNKEN_BORDER|wxTAB_TRAVERSAL );
-    itemPanel5->SetExtraStyle(wxWS_EX_VALIDATE_RECURSIVELY);
-    itemBoxSizer2->Add(itemPanel5, 0, wxGROW|wxALL, 5);
+    itemBoxSizer2->Add(itemPanel5, 0, wxEXPAND|wxALL, 5);
 
     wxBoxSizer* itemBoxSizer6 = new wxBoxSizer(wxHORIZONTAL);
     itemPanel5->SetSizer(itemBoxSizer6);
@@ -784,8 +817,16 @@ void PreferenceDlg::CreateControls()
     itemBoxSizer6->Add(itemButtonDel, 0, wxALIGN_CENTER_VERTICAL|wxALL, 5);
     itemButtonDel->Enable(false);
 
+#ifdef OWN_TITLE_ROW
+    // On the line of the resize corner
+    wxStdDialogButtonSizer* buttons = new wxStdDialogButtonSizer;
+    buttons->AddButton( new wxButton( itemDialog1, wxID_OK, _("OK") ) );
+    buttons->Realize();
+    itemBoxSizer2->Add( buttons, 0, wxALIGN_RIGHT );
+#else
     wxButton* itemButton10 = new wxButton( itemPanel5, ID_BUTTON_OK, _("OK"), wxDefaultPosition, wxDefaultSize, 0 );
     itemBoxSizer6->Add(itemButton10, 0, wxALIGN_CENTER_VERTICAL|wxALL, 5);
+#endif
 
 }
 
@@ -812,12 +853,8 @@ void PreferenceDlg::OnButtonNewClick( wxCommandEvent& event )
 
 void PreferenceDlg::OnButtonEditClick( wxCommandEvent& event )
 {
-    long listi = itemListView->GetFirstSelected();
-    if ( listi == -1 )
-        return;
-    wxString indexstr = itemListView->GetItemText(listi);
-    long index;
-    if ( !indexstr.ToLong(&index) || pi->ObjectMap.count(index) == 0 )
+    const long index = GetSelectedIndex();
+    if ( index == -1 )
         return;
     if ( pi->ObjectMap[index]->ShowModal(parentwindow) == wxID_OK )
         UpdateListCtrFromMap();
@@ -827,12 +864,8 @@ void PreferenceDlg::OnButtonEditClick( wxCommandEvent& event )
 
 void PreferenceDlg::OnButtonDelClick( wxCommandEvent& event )
 {
-    long listi = itemListView->GetFirstSelected();
-    if ( listi == -1 )
-        return;
-    wxString indexstr = itemListView->GetItemText(listi);
-    long index;
-    if ( !indexstr.ToLong(&index) || pi->ObjectMap.count(index) == 0 )
+    const long index = GetSelectedIndex();
+    if ( index == -1 )
         return;
     delete pi->ObjectMap[index];
     pi->ObjectMap.erase(index);
@@ -846,6 +879,34 @@ void PreferenceDlg::OnButtonOkClick( wxCommandEvent& event )
     this->EndModal( wxID_OK );
     event.Skip();
 }
+long PreferenceDlg::GetSelectedIndex()
+{
+    wxString indexstr;
+#ifdef OWN_TITLE_ROW
+    if ( selectedRow >= 0 && selectedRow < itemGrid->GetNumberRows() )
+        indexstr = itemGrid->GetRowLabelValue( selectedRow );
+#else
+    long listi = itemListView->GetFirstSelected();
+    if ( listi != -1 )
+        indexstr = itemListView->GetItemText( listi );
+#endif
+    long index;
+    if ( !indexstr.ToLong( &index ) || pi->ObjectMap.count( index ) == 0 )
+        return -1;
+    return index;
+}
+
+#ifdef OWN_TITLE_ROW
+void PreferenceDlg::OnGridClick( wxGridEvent& event )
+{
+    if ( event.GetRow() < 0 )   // the label of a column
+        return;
+    selectedRow = event.GetRow();
+    itemGrid->SelectRow( selectedRow );
+    UpdateGUI();
+}
+#endif
+
 void PreferenceDlg::OnListViewSelected( wxListEvent& event )
 {
     UpdateGUI();
@@ -865,11 +926,30 @@ void PreferenceDlg::OnListViewChecked( wxListEvent& event )
 }
 void PreferenceDlg::UpdateListCtrFromMap()
 {
+#ifdef OWN_TITLE_ROW
+    selectedRow = -1;
+    itemGrid->ClearSelection();
+    if ( itemGrid->GetNumberRows() > 0 )
+        itemGrid->DeleteRows( 0, itemGrid->GetNumberRows() );
+    // The newest first, as in the list on other systems
+    for ( auto const &ent1 : pi->ObjectMap )
+    {
+        wxString title = ent1.second->Title;
+        if ( !ent1.second->IsEnabled() )
+            title = ( title + " " + _("(off)") ).Trim( false );
+        itemGrid->InsertRows( 0 );
+        itemGrid->SetCellValue( 0, 0, title );
+        itemGrid->SetCellValue( 0, 1, ent1.second->GetFormatStr() );
+    }
+    int row = itemGrid->GetNumberRows();
+    for ( auto const &ent1 : pi->ObjectMap )
+        itemGrid->SetRowLabelValue( --row, wxString::Format( "%i", ent1.first ) );
+#else
     updatingList = true; // checking items here is not the user's doing
     itemListView->DeleteAllItems();
     for( pi->objit = pi->ObjectMap.begin(); pi->objit != pi->ObjectMap.end(); ++pi->objit )
     {
-        long itemIndex = itemListView->InsertItem(0, wxString::Format( wxT("%i"),pi->objit->first ) ); //want this for col. 1
+        long itemIndex = itemListView->InsertItem(0, wxString::Format( "%i",pi->objit->first ) ); //want this for col. 1
         wxString a = pi->objit->second->GetFormatStr();
         wxString title = pi->objit->second->Title;
 #ifndef LIST_HAS_CHECKBOXES
@@ -883,11 +963,12 @@ void PreferenceDlg::UpdateListCtrFromMap()
 #endif
     }
     updatingList = false;
+#endif
     UpdateGUI();
 }
 void PreferenceDlg::UpdateGUI()
 {
-    if ( itemListView->GetFocusedItem() != -1 ) //something is selected
+    if ( GetSelectedIndex() != -1 ) //something is selected
     {
         itemButtonEdit->Enable(true);
         itemButtonDel->Enable(true);
@@ -921,9 +1002,9 @@ wxIcon PreferenceDlg::GetIconResource( const wxString& name )
 ////@end PreferenceDlg icon retrieval
 }
 
-IMPLEMENT_DYNAMIC_CLASS( nmeaSendObjectDlg, wxDialog )
+wxIMPLEMENT_DYNAMIC_CLASS( nmeaSendObjectDlg, wxDialog );
 
-BEGIN_EVENT_TABLE( nmeaSendObjectDlg, wxDialog )
+wxBEGIN_EVENT_TABLE( nmeaSendObjectDlg, wxDialog )
 
     EVT_RADIOBUTTON( ID_RADIOBUTTON, nmeaSendObjectDlg::OnRadiobuttonSelected )
     EVT_RADIOBUTTON( ID_RADIOBUTTON1, nmeaSendObjectDlg::OnRadioButtonTimeSelected )
@@ -934,7 +1015,7 @@ BEGIN_EVENT_TABLE( nmeaSendObjectDlg, wxDialog )
     EVT_CHECKBOX( ID_CHECKBOXDEG, nmeaSendObjectDlg::OnUseDegreesClick )
     EVT_CHECKBOX( ID_CHECKBOXENABLED, nmeaSendObjectDlg::OnEnabledClick )
     EVT_TEXT( ID_TEXTCTRLTITLE, nmeaSendObjectDlg::OnTitleUpdated )
-END_EVENT_TABLE()
+wxEND_EVENT_TABLE()
 
 
 /*
@@ -955,7 +1036,6 @@ nmeaSendObjectDlg::nmeaSendObjectDlg( wxWindow* parent, wxWindowID id, const wxS
 
 bool nmeaSendObjectDlg::Create( wxWindow* parent, wxWindowID id, const wxString& caption, const wxPoint& pos, const wxSize& size, long style )
 {
-    SetExtraStyle(wxWS_EX_VALIDATE_RECURSIVELY|wxWS_EX_BLOCK_EVENTS);
     wxDialog::Create( parent, id, caption, pos, size, style );
 
     CreateControls();
@@ -979,7 +1059,8 @@ void nmeaSendObjectDlg::Init()
 void nmeaSendObjectDlg::CreateControls()
 {
 #ifdef OWN_TITLE_ROW
-    wxWindow* itemDialog1 = NewScrolledPage( this );
+    android_dialog::ScrolledPage* scrolled = new android_dialog::ScrolledPage( this );
+    wxWindow* itemDialog1 = scrolled->Contents();
 #else
     wxWindow* itemDialog1 = this;
 #endif
@@ -987,7 +1068,7 @@ void nmeaSendObjectDlg::CreateControls()
     wxBoxSizer* itemBoxSizer2 = new wxBoxSizer(wxVERTICAL);
 
     wxBoxSizer* titleSizer = new wxBoxSizer(wxHORIZONTAL);
-    itemBoxSizer2->Add(titleSizer, 0, wxGROW);
+    itemBoxSizer2->Add(titleSizer, 0, wxEXPAND);
     titleSizer->Add(new wxStaticText( itemDialog1, wxID_STATIC, _("Title") ), 0, wxALIGN_CENTER_VERTICAL|wxALL, 5);
     itemTextCtrlTitle = new wxTextCtrl( itemDialog1, ID_TEXTCTRLTITLE );
     itemTextCtrlTitle->SetMaxLength(50);
@@ -1007,7 +1088,7 @@ void nmeaSendObjectDlg::CreateControls()
     itemFlexGridSizer4->Add(itemRadioButtonTime, 0, wxALIGN_LEFT|wxALIGN_CENTER_VERTICAL|wxALL, 5);
 
     // Default size: at high DPI the arrows alone took up a fixed width of 40 pixels
-    itemSpinCtrl = new wxSpinCtrl( itemDialog1, ID_SPINCTRL, wxT("1"), wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1, 100, 1 );
+    itemSpinCtrl = new wxSpinCtrl( itemDialog1, ID_SPINCTRL, "1", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1, 100, 1 );
     itemSpinCtrl->Enable(false);
     itemFlexGridSizer4->Add(itemSpinCtrl, 0, wxALIGN_LEFT|wxALIGN_CENTER_VERTICAL|wxALL, 5);
 
@@ -1017,13 +1098,13 @@ void nmeaSendObjectDlg::CreateControls()
     itemCheckBoxUseDegrees = new wxCheckBox( itemDialog1, ID_CHECKBOXDEG, _("Calculate using degrees"), wxDefaultPosition, wxDefaultSize, 0 );
     itemBoxSizer2->Add(itemCheckBoxUseDegrees, 0, wxALIGN_CENTER_HORIZONTAL|wxALL, 5);
 
-    itemStaticTextSendString = new wxStaticText( itemDialog1, wxID_STATIC, _("Output sentence comes here;-)"), wxPoint(5, 60), wxSize(300, -1), 0 );
+    itemStaticTextSendString = new wxStaticText( itemDialog1, wxID_STATIC, _("Output sentence comes here;-)"), wxDefaultPosition, ScreenSize(this, wxSize(300, -1)), 0 );
     itemStaticTextSendString->SetForegroundColour(wxColour(0, 0, 255));
- //   itemStaticTextSendString->SetFont(wxFont(11, , wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD, false, wxT("Sans")));
-    itemBoxSizer2->Add(itemStaticTextSendString, 0, wxGROW|wxALL, 5);
+ //   itemStaticTextSendString->SetFont(wxFont(11, , wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD, false, "Sans"));
+    itemBoxSizer2->Add(itemStaticTextSendString, 0, wxEXPAND|wxALL, 5);
 
-    itemTextCtrlFormatStrCtr = new wxTextCtrl( itemDialog1, ID_TEXTCTRL, wxEmptyString, wxPoint(5, 80), wxSize(300, 75), wxTE_MULTILINE|wxTE_WORDWRAP );
-    itemBoxSizer2->Add(itemTextCtrlFormatStrCtr, 0, wxGROW|wxALL, 5);
+    itemTextCtrlFormatStrCtr = new wxTextCtrl( itemDialog1, ID_TEXTCTRL, wxEmptyString, wxDefaultPosition, ScreenSize(this, wxSize(300, 75)), wxTE_MULTILINE|wxTE_WORDWRAP );
+    itemBoxSizer2->Add(itemTextCtrlFormatStrCtr, 1, wxEXPAND|wxALL, 5);
 
     wxStdDialogButtonSizer* itemStdDialogButtonSizer1 = new wxStdDialogButtonSizer;
 
@@ -1036,11 +1117,15 @@ void nmeaSendObjectDlg::CreateControls()
     itemStdDialogButtonSizer1->Realize();
 #ifdef OWN_TITLE_ROW
     itemDialog1->SetSizer(itemBoxSizer2);
-    AddDialogPage(this, itemDialog1, itemStdDialogButtonSizer1);
+    wxBoxSizer* outer = new wxBoxSizer(wxVERTICAL);
+    outer->Add(scrolled, 1, wxEXPAND);
+    outer->Add(itemStdDialogButtonSizer1, 0, wxALIGN_RIGHT|wxALL, 5);
+    SetSizer(outer);
+    android_dialog::SetUpDialog(this, { scrolled });
 #else
     itemBoxSizer2->Add(itemStdDialogButtonSizer1, 0, wxALIGN_RIGHT|wxALL, 5);
     itemDialog1->SetSizer(itemBoxSizer2);
-    itemBoxSizer2->Fit(this);
+    itemBoxSizer2->SetSizeHints(this);
 #endif
 }
 

@@ -42,14 +42,19 @@
 #include "ec_defs.h"
 #include "ec_engine.h"
 
+#include <map>
+
 #include <wx/arrstr.h>
 #include <wx/dynarray.h>
 #include <wx/listctrl.h>
 #include <wx/fileconf.h>
 #include <wx/spinctrl.h>
+#include <wx/grid.h>
+
+#include "android_dialog.h"
 
 // Check boxes in a list: not in wxWidgets before 3.1.1, nor in OpenCPN's for Android
-#if wxCHECK_VERSION(3, 1, 1) && !defined(__OCPN__ANDROID__)
+#if wxCHECK_VERSION(3, 1, 1) && !defined(OWN_TITLE_ROW)
 #define LIST_HAS_CHECKBOXES
 #endif
 //----------------------------------------------------------------------------------------------------------
@@ -70,7 +75,7 @@ typedef enum SentenceSendMode
 
 class NmeaConverter_pi : public opencpn_plugin_118
 {
-    WX_DECLARE_HASH_MAP(int, nmeaSendObj*, wxIntegerHash, wxIntegerEqual, MapOfnmeaSendObj);
+    typedef std::map<int, nmeaSendObj*> MapOfnmeaSendObj;   // in the order of the numbers
 
 public:
     MapOfnmeaSendObj::iterator objit;
@@ -114,8 +119,7 @@ private:
 
 class nmeaSendObj : wxObject
 {
-    // declare a hash map with string keys and string values for received sentences
-    WX_DECLARE_STRING_HASH_MAP( wxString, ReceivedSentences );
+    typedef std::map<wxString, wxString> ReceivedSentences;
 
 public:
     nmeaSendObj();
@@ -202,8 +206,8 @@ private:
 
 class PreferenceDlg: public wxDialog
 {
-    DECLARE_DYNAMIC_CLASS( PreferenceDlg )
-    DECLARE_EVENT_TABLE()
+    wxDECLARE_DYNAMIC_CLASS( PreferenceDlg );
+    wxDECLARE_EVENT_TABLE();
 
 public:
     /// Constructors
@@ -226,6 +230,7 @@ public:
     void OnListViewChecked( wxListEvent& event );
     void UpdateListCtrFromMap();
     void UpdateGUI();
+    long GetSelectedIndex();    // in ObjectMap; -1: none
 
     wxBitmap GetBitmapResource( const wxString& name );
     wxIcon GetIconResource( const wxString& name );
@@ -233,7 +238,14 @@ public:
 private:
     wxArrayString itemListBoxStrings;
     wxCheckBox* itemCheckBoxUseChecksum;
+#ifdef OWN_TITLE_ROW
+    // Android's list can't be scrolled with a finger
+    void OnGridClick( wxGridEvent& event );
+    wxGrid* itemGrid;
+    long selectedRow;
+#else
     wxListView* itemListView;
+#endif
     bool updatingList;
     wxListItem col0;
     wxListItem col1;
@@ -272,8 +284,8 @@ private:
 
 class nmeaSendObjectDlg: public wxDialog
 {
-    DECLARE_DYNAMIC_CLASS( nmeaSendObjectDlg )
-    DECLARE_EVENT_TABLE()
+    wxDECLARE_DYNAMIC_CLASS( nmeaSendObjectDlg );
+    wxDECLARE_EVENT_TABLE();
 
 public:
     /// Constructors

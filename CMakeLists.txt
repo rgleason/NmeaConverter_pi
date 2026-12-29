@@ -68,9 +68,9 @@ set(PACKAGE "nmeaconverter_pi")
 
 set(VERSION_MAJOR "1")
 set(VERSION_MINOR "5")
-set(VERSION_PATCH "3")
+set(VERSION_PATCH "4")
 set(VERSION_TWEAK "0")
-set(VERSION_DATE  "27/12/2026")#DD/MM/YYYY format
+set(VERSION_DATE  "29/12/2026")#DD/MM/YYYY format
 set(OCPN_MIN_VERSION "ov58")
 
 set(OCPN_API_VERSION_MAJOR "1")
@@ -171,7 +171,10 @@ set(SRCS
         src/icons.h
         src/icons.cpp
         src/NmeaConverter_pi.h
-        src/title_row.h
+        src/android_dialog.h
+        src/android_dialog.cpp
+        src/touch_columns.h
+        src/touch_columns.cpp
         src/NmeaConverter_pi.cpp
         src/ec_defs.h
         src/ec_engine.h
