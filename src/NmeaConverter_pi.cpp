@@ -65,6 +65,9 @@ int NmeaConverter_pi::Init(void)
 bool NmeaConverter_pi::DeInit(void)
 {
     ClearAllObjectsInMap();
+#ifdef OWN_TITLE_ROW
+    android_dialog::ReleaseTouch();
+#endif
     return true;
 }
 
